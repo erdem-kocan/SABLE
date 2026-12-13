@@ -52,38 +52,38 @@ program sable_identities.aleo {
     // ============================================================================
     
     // Initialize a company identity
-    transition create_company(
+    async transition create_company(
         company_id: field,
         total_employees: u32,
         authorized_signers: u8
-    ) -> CompanyIdentity {
+    ) -> (CompanyIdentity, Future) {
         let company: CompanyIdentity = CompanyIdentity {
-            owner: self.caller,
+            owner: self.signer,
             company_id,
             total_employees,
             authorized_signers,
         };
         
-        return company then finalize(company_id, total_employees);
+        return (company, finalize_create_company(company_id, total_employees));
     }
     
-    async function create_company(company_id: field, total_employees: u32) {
+    async function finalize_create_company(company_id: field, total_employees: u32) {
         // Initialize company headcount in public mapping
-        company_headcount.set(company_id, total_employees);
-        identity_counter.set(company_id, 0u32);
+        Mapping::set(company_headcount, company_id, total_employees);
+        Mapping::set(identity_counter, company_id, 0u32);
     }
     
     // Register a new shielded employee
-    transition register_employee(
+    async transition register_employee(
         company: CompanyIdentity,
         employee_id: field,
         department_code: u32,
         hire_date: u64,
         access_level: u8,
         new_employee_address: address
-    ) -> (CompanyIdentity, EmployeeIdentity) {
+    ) -> (CompanyIdentity, EmployeeIdentity, Future) {
         // Only company owner can register employees
-        assert_eq(company.owner, self.caller);
+        assert_eq(company.owner, self.signer);
         
         let employee: EmployeeIdentity = EmployeeIdentity {
             owner: new_employee_address,
@@ -94,13 +94,13 @@ program sable_identities.aleo {
             is_active: true,
         };
         
-        return (company, employee) then finalize(company.company_id);
+        return (company, employee, finalize_register_employee(company.company_id));
     }
     
-    async function register_employee(company_id: field) {
+    async function finalize_register_employee(company_id: field) {
         // Increment identity counter
-        let current_count: u32 = identity_counter.get_or_use(company_id, 0u32);
-        identity_counter.set(company_id, current_count + 1u32);
+        let current_count: u32 = Mapping::get_or_use(identity_counter, company_id, 0u32);
+        Mapping::set(identity_counter, company_id, current_count + 1u32);
     }
     
     // Deactivate an employee (soft delete for audit trail)
@@ -121,14 +121,14 @@ program sable_identities.aleo {
     }
     
     // Issue time-limited view key to auditor (Option A - Wave 1-2)
-    transition issue_auditor_key(
+    async transition issue_auditor_key(
         company: CompanyIdentity,
         auditor_address: address,
         expires_at: u64,
         scope: u8
-    ) -> (CompanyIdentity, AuditorViewKey) {
+    ) -> (CompanyIdentity, AuditorViewKey, Future) {
         // Only company owner can issue view keys
-        assert_eq(company.owner, self.caller);
+        assert_eq(company.owner, self.signer);
         
         let view_key: AuditorViewKey = AuditorViewKey {
             owner: auditor_address,
@@ -138,12 +138,12 @@ program sable_identities.aleo {
             scope,
         };
         
-        return (company, view_key) then finalize(company.company_id);
+        return (company, view_key, finalize_issue_auditor_key(company.company_id));
     }
     
-    async function issue_auditor_key(company_id: field) {
+    async function finalize_issue_auditor_key(company_id: field) {
         // Log auditor access in public mapping for transparency
-        auditor_access_log.set(company_id, 1737331200u64); // Placeholder timestamp
+        Mapping::set(auditor_access_log, company_id, 1737331200u64); // Placeholder timestamp
     }
     
     // Verify auditor key is still valid (called before granting access)

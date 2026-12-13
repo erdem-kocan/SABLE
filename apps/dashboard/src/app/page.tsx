@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { StatCard, Button, Card, ProofGeneratorModal, TreasuryDetailsModal, AllocateFundsModal, PuzzlePermissionsModal } from "@repo/ui";
 import { TransactionProgress, EmployeeData, calculateTotalPayroll, getActiveEmployeeCount, formatCurrency } from "@repo/aleo-sdk";
@@ -229,7 +230,14 @@ export default function HomePage() {
 
             <div className="flex items-center gap-4">
               <div className="w-20 h-20 flex items-center justify-center p-0">
-                <img src="/sable-logo.png" alt="SABLE" className="w-full h-full object-contain" />
+                <Image
+                  src="/sable-logo.png"
+                  alt="SABLE"
+                  width={80}
+                  height={80}
+                  className="w-full h-full object-contain"
+                  priority
+                />
               </div>
               <div>
                 <h1 className="text-3xl font-extrabold text-gray-900 tracking-tight">SABLE</h1>

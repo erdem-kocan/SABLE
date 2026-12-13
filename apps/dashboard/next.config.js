@@ -1,8 +1,10 @@
+const path = require("path");
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  outputFileTracingRoot: path.join(__dirname, "../.."),
   transpilePackages: ["@repo/ui", "@repo/aleo-sdk"],
   reactStrictMode: true,
-  output: "standalone", // Changed from 'export' to allow dynamic features
   webpack: (config, { isServer }) => {
     // Handle WASM files
     config.experiments = {

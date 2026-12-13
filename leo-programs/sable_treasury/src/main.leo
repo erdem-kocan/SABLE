@@ -51,32 +51,32 @@ program sable_treasury.aleo {
     // ============================================================================
     
     // Initialize company treasury
-    transition initialize_treasury(
+    async transition initialize_treasury(
         company_id: field,
         initial_balance: u64,
         authorized_signers: u8
-    ) -> TreasuryRecord {
+    ) -> (TreasuryRecord, Future) {
         let treasury: TreasuryRecord = TreasuryRecord {
-            owner: self.caller,
+            owner: self.signer,
             balance: initial_balance,
             company_id,
             authorized_signers,
             nonce: 0scalar, // Would use random in production
         };
         
-        return treasury then finalize(company_id);
+        return (treasury, finalize_initialize_treasury(company_id));
     }
     
-    async function initialize_treasury(company_id: field) {
-        treasury_audit_log.set(company_id, 1737331200u64); // Placeholder timestamp
-        total_allocations.set(company_id, 0u64);
+    async function finalize_initialize_treasury(company_id: field) {
+        Mapping::set(treasury_audit_log, company_id, 1737331200u64); // Placeholder timestamp
+        Mapping::set(total_allocations, company_id, 0u64);
     }
     
     // Deposit credits into treasury
-    transition deposit(
+    async transition deposit(
         treasury: TreasuryRecord,
         deposit_amount: u64
-    ) -> TreasuryRecord {
+    ) -> (TreasuryRecord, Future) {
         let updated_treasury: TreasuryRecord = TreasuryRecord {
             owner: treasury.owner,
             balance: treasury.balance + deposit_amount,
@@ -85,22 +85,22 @@ program sable_treasury.aleo {
             nonce: treasury.nonce + 1scalar,
         };
         
-        return updated_treasury then finalize(treasury.company_id);
+        return (updated_treasury, finalize_deposit(treasury.company_id));
     }
     
-    async function deposit(company_id: field) {
-        treasury_audit_log.set(company_id, 1737331200u64); // Update timestamp
+    async function finalize_deposit(company_id: field) {
+        Mapping::set(treasury_audit_log, company_id, 1737331200u64); // Update timestamp
     }
     
     // Withdraw credits from treasury (requires authorization)
-    transition withdraw(
+    async transition withdraw(
         treasury: TreasuryRecord,
         signer: SignerToken,
         withdraw_amount: u64
-    ) -> (TreasuryRecord, SignerToken) {
+    ) -> (TreasuryRecord, SignerToken, Future) {
         // Verify signer is authorized for this company
         assert_eq(treasury.company_id, signer.company_id);
-        assert_eq(treasury.owner, self.caller);
+        assert_eq(treasury.owner, self.signer);
         
         // Ensure sufficient balance
         assert(treasury.balance >= withdraw_amount);
@@ -113,21 +113,21 @@ program sable_treasury.aleo {
             nonce: treasury.nonce + 1scalar,
         };
         
-        return (updated_treasury, signer) then finalize(treasury.company_id);
+        return (updated_treasury, signer, finalize_withdraw(treasury.company_id));
     }
     
-    async function withdraw(company_id: field) {
-        treasury_audit_log.set(company_id, 1737331200u64);
+    async function finalize_withdraw(company_id: field) {
+        Mapping::set(treasury_audit_log, company_id, 1737331200u64);
     }
     
     // Allocate funds for payroll batch (critical for batch processing)
-    transition allocate_payroll(
+    async transition allocate_payroll(
         treasury: TreasuryRecord,
         signer: SignerToken,
         allocation_amount: u64,
         batch_id: field,
         expires_at: u64
-    ) -> (TreasuryRecord, SignerToken, PayrollAllocation) {
+    ) -> (TreasuryRecord, SignerToken, PayrollAllocation, Future) {
         // Verify authorization
         assert_eq(treasury.company_id, signer.company_id);
         assert_eq(signer.can_allocate, true);
@@ -142,34 +142,35 @@ program sable_treasury.aleo {
         };
         
         let allocation: PayrollAllocation = PayrollAllocation {
-            owner: self.caller, // Will be transferred to payroll program
+            owner: self.signer,
             company_id: treasury.company_id,
             allocated_amount: allocation_amount,
             batch_id,
             expires_at,
         };
         
-        return (updated_treasury, signer, allocation) then finalize(
-            treasury.company_id,
-            batch_id,
-            allocation_amount
+        return (
+            updated_treasury,
+            signer,
+            allocation,
+            finalize_allocate_payroll(treasury.company_id, batch_id, allocation_amount)
         );
     }
     
-    async function allocate_payroll(
+    async function finalize_allocate_payroll(
         company_id: field,
         batch_id: field,
         allocation_amount: u64
     ) {
         // Update audit log
-        treasury_audit_log.set(company_id, 1737331200u64);
+        Mapping::set(treasury_audit_log, company_id, 1737331200u64);
         
         // Track total allocations
-        let current_total: u64 = total_allocations.get_or_use(company_id, 0u64);
-        total_allocations.set(company_id, current_total + allocation_amount);
+        let current_total: u64 = Mapping::get_or_use(total_allocations, company_id, 0u64);
+        Mapping::set(total_allocations, company_id, current_total + allocation_amount);
         
         // Set batch status to pending
-        batch_status.set(batch_id, 0u8);
+        Mapping::set(batch_status, batch_id, 0u8);
     }
     
     // Issue signer token to authorized personnel
@@ -180,7 +181,7 @@ program sable_treasury.aleo {
         can_allocate: bool
     ) -> (TreasuryRecord, SignerToken) {
         // Only treasury owner can issue tokens
-        assert_eq(treasury.owner, self.caller);
+        assert_eq(treasury.owner, self.signer);
         
         let token: SignerToken = SignerToken {
             owner: signer_address,
@@ -198,6 +199,6 @@ program sable_treasury.aleo {
     }
     
     async function finalize_complete_batch(batch_id: field) {
-        batch_status.set(batch_id, 1u8); // Status: completed
+        Mapping::set(batch_status, batch_id, 1u8); // Status: completed
     }
 }
