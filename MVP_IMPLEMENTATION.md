@@ -1,3 +1,8 @@
+> [!WARNING]
+> Historical development note. "Real" below refers to executable UI/SDK logic
+> over synthetic fixture data, not production payroll, deployed programs, or
+> real payments. See the current [README](README.md).
+
 # SABLE Payroll - MVP Implementation Complete ✅
 
 ## What's Implemented (MVP)

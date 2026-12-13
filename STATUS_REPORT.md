@@ -1,3 +1,8 @@
+> [!WARNING]
+> Historical implementation snapshot. It is not the current source of truth.
+> Claims below such as "mainnet-ready" or "100%" are superseded by the current
+> [README](README.md), automated checks, and [changelog](CHANGELOG.md).
+
 # 🎉 SABLE - Project Complete!
 
 ## ✅ Implementation Status: 100%

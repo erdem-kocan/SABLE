@@ -1,3 +1,8 @@
+> [!WARNING]
+> Historical submission narrative retained for provenance. Statements below
+> about Mainnet readiness, complete privacy, compliance, performance, or use are
+> not current claims. See the [README](README.md) for verified project status.
+
 # 🏆 SABLE - Project Submission Summary
 
 **The Invisible Engine of Global Trade**
@@ -312,7 +317,7 @@ mapping company_payroll_total: field => u64;  // 1 mapping
 
 ## 🔗 Resources
 
-- **GitHub**: [SABLE Repository](https://github.com/your-org/SABLE)
+- **GitHub**: [SABLE Repository](https://github.com/erdem-kocan/SABLE)
 - **Documentation**: `docs/` folder (ARCHITECTURE.md, DEPLOYMENT.md, TESTING.md)
 - **Quick Start**: QUICKSTART.md
 - **Demo Video**: [YouTube Link] (coming soon)

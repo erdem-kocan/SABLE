@@ -10,6 +10,7 @@ treasury allocation, and selective disclosure without publishing individual
 salary data on a transparent ledger.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-111827.svg)](LICENSE)
+[![CI](https://github.com/erdem-kocan/SABLE/actions/workflows/ci.yml/badge.svg)](https://github.com/erdem-kocan/SABLE/actions/workflows/ci.yml)
 [![Aleo](https://img.shields.io/badge/Aleo-Leo%203.4.0-7c3aed.svg)](https://developer.aleo.org/leo/)
 [![Next.js](https://img.shields.io/badge/Next.js-15-black.svg)](https://nextjs.org/)
 ![Status](https://img.shields.io/badge/status-experimental-f59e0b.svg)
@@ -18,6 +19,7 @@ salary data on a transparent ledger.
 [Architecture](docs/ARCHITECTURE.md) ·
 [Quick start](QUICKSTART.md) ·
 [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md) ·
 [Open an issue](https://github.com/erdem-kocan/SABLE/issues/new)
 </div>
 
@@ -60,8 +62,8 @@ future milestones.
 | --- | --- | --- |
 | Dashboard | **Live prototype** | Next.js interface, Puzzle-compatible wallet flow, synthetic employee data, treasury/payroll UI, and a signed Aleo Testnet request |
 | Payroll program | **Compiles on Leo 3.4.0** | `sable_payroll_zk.aleo` implements private record types and validation transitions, plus the public verification function used by the demo |
-| Identity program | **Source prototype** | Record and authorization model exists; its legacy manifest must be migrated before it builds with the current Leo toolchain |
-| Treasury program | **Source prototype** | Allocation and signer-token model exists; its legacy manifest must be migrated before it builds with the current Leo toolchain |
+| Identity program | **Compiles on Leo 3.4.0** | Private company, employee, and scoped auditor-access record models compile in CI |
+| Treasury program | **Compiles on Leo 3.4.0** | Private treasury, allocation, and signer-capability record models compile in CI |
 | TypeScript SDK | **Prototype** | Typed payroll helpers and wallet transaction boundaries exist; several query, hashing, and record-decryption paths are explicitly placeholders |
 | Network deployment | **Not evidenced** | No canonical program ID, deployment transaction, or repeatable Testnet deployment is published yet |
 | Security | **Unaudited** | No independent review, threat model, or production-readiness claim |
@@ -110,8 +112,8 @@ above is the source of truth for what currently compiles and runs.
 | Component | Intended responsibility | Current boundary |
 | --- | --- | --- |
 | [`sable_payroll_zk.aleo`](leo-programs/sable_payroll/src/main.leo) | Private treasury and employee records, salary-record creation, batch validation, payment verification | Compiles; dashboard currently calls only `verify_batch_public` |
-| [`sable_identities.aleo`](leo-programs/sable_identities/src/main.leo) | Company and employee identity records, scoped auditor-access records | Source model; current manifest migration required |
-| [`sable_treasury.aleo`](leo-programs/sable_treasury/src/main.leo) | Treasury records, signer capabilities, payroll allocations, public batch status | Source model; current manifest migration required |
+| [`sable_identities.aleo`](leo-programs/sable_identities/src/main.leo) | Company and employee identity records, scoped auditor-access records | Compiles; not deployed or independently reviewed |
+| [`sable_treasury.aleo`](leo-programs/sable_treasury/src/main.leo) | Treasury records, signer capabilities, payroll allocations, public batch status | Compiles; not deployed or independently reviewed |
 | [`@repo/aleo-sdk`](packages/aleo-sdk-wrapper/src/index.ts) | Typed transaction construction, batching, progress, and record helpers | Prototype; placeholder methods are documented inline |
 | [`apps/dashboard`](apps/dashboard/src/app/page.tsx) | Wallet-controlled operator interface and execution feedback | Live with synthetic data and public verification flow |
 
@@ -156,18 +158,15 @@ pnpm dev
 Open `http://localhost:3000`. Dashboard values come from
 [`employees.json`](apps/dashboard/src/data/employees.json) and are demo data.
 
-### Compile the current payroll program
+### Run the complete quality gate
 
 ```bash
-cd leo-programs/sable_payroll
-leo build
+pnpm check
+pnpm audit --prod
 ```
 
-Expected program name: `sable_payroll_zk.aleo`.
-
-The identity and treasury directories still contain legacy-format manifests.
-Their migration is tracked as current maintenance work, not hidden behind a
-successful payroll build.
+`pnpm check` type-checks, lints, runs the SDK unit tests, builds the dashboard,
+and compiles all three Leo programs. The same gates run in GitHub Actions.
 
 ## Privacy model
 
@@ -205,41 +204,35 @@ SABLE should currently be treated as research and prototyping code.
   employee count as transaction inputs.
 
 Do not use real employee data, real salaries, or production funds. If you find
-a vulnerability, do not publish exploit details in an issue; contact the
-[maintainer](https://github.com/erdem-kocan) privately first.
+a vulnerability, do not publish exploit details in an issue. Follow the private
+process in [SECURITY.md](SECURITY.md).
 
 ## Verification and quality gates
 
-The repository does not yet have automated CI. A change is not considered
-release-ready merely because the dashboard renders.
-
-Current local checks:
+Every pull request is checked by GitHub Actions. Run the same gates locally:
 
 ```bash
-# TypeScript / Next.js workspace
-pnpm build
-
-# Current Leo program
-cd leo-programs/sable_payroll
-leo build
+pnpm check
+pnpm audit --prod
 ```
 
-The next quality baseline is:
+The current automated baseline covers TypeScript type-checking, ESLint, focused
+SDK unit tests, the production dashboard build, all three Leo builds, and a
+production dependency audit. Important remaining gates are:
 
-- deterministic builds in GitHub Actions;
-- unit tests for amount, batch, and record helpers;
 - Leo positive and adversarial tests for every transition;
 - invariant tests for conservation, authorization, uniqueness, and replay;
 - a published Testnet deployment with program IDs and transaction evidence;
-- dependency and secret scanning; and
+- secret scanning and broader property/invariant testing; and
 - an independent review before any Mainnet proposal.
 
 ## Maintenance roadmap
 
 ### P0 — Make the repository reproducible
 
-- [ ] Migrate identity and treasury manifests to the current Leo format.
-- [ ] Add CI for pnpm builds and all Leo programs.
+- [x] Migrate identity and treasury manifests to the current Leo format.
+- [x] Add CI for pnpm builds and all Leo programs.
+- [x] Add initial SDK helper tests and production dependency auditing.
 - [ ] Replace fixed timestamps, zero nonces, simplified hashes, and query stubs.
 - [ ] Add automated tests for record ownership and authorization failures.
 - [ ] Align the dashboard, SDK, docs, and actual program names.
@@ -285,13 +278,12 @@ behavior without private infrastructure.
 External review is especially valuable for privacy and authorization code.
 High-impact contributions include:
 
-1. Leo 3.4 manifest migration for `sable_identities` and `sable_treasury`.
-2. Adversarial tests for unauthorized record use, replay, expiry, and
+1. Adversarial tests for unauthorized record use, replay, expiry, and
    cross-company state confusion.
-3. Removal of SDK placeholders with real record parsing and network queries.
-4. GitHub Actions for deterministic TypeScript and Leo builds.
-5. A threat model covering assets, actors, trust boundaries, and residual risk.
-6. Documentation corrections backed by executable examples.
+2. Removal of SDK placeholders with real record parsing and network queries.
+3. A threat model covering assets, actors, trust boundaries, and residual risk.
+4. Leo property tests for conservation, uniqueness, and authorization.
+5. Documentation corrections backed by executable examples.
 
 Please read [CONTRIBUTING.md](CONTRIBUTING.md), keep pull requests focused, and
 include a test or reproducible verification procedure for behavioral changes.
@@ -315,6 +307,9 @@ only when public evidence supports them.
 ## License
 
 SABLE is available under the [MIT License](LICENSE).
+
+See [MAINTAINERS.md](MAINTAINERS.md) for project governance and
+[CHANGELOG.md](CHANGELOG.md) for release history.
 
 ---
 
